@@ -1,0 +1,8 @@
+# RuneScan desktop app (screen capture + OCR + overlay). Inference runs in LM Studio over HTTP,
+# using only the stdlib (urllib), so no OpenAI SDK is needed.
+mss>=9.0          # screen capture
+Pillow>=10.0      # image processing
+numpy>=1.26
+easyocr>=1.7      # text-box detection (pulls in PyTorch)
+manga-ocr>=0.1.14 # Japanese manga OCR for bubble crops
+# tkinter ships with Python on Windows/macOS

@@ -1,0 +1,38 @@
+# Environments, caches, models
+vlm_env/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+models/
+*.gguf
+
+# Local app state
+runescan_config.json
+mangalens_config.json
+*.log
+
+# Copyrighted material stays local (see "Data policy" in README):
+#  - comic pages used by the image eval
+#  - web-novel excerpts, their gold translations and per-case results that quote them
+evaluation_artifacts/
+AI Evals/Text Based/source/passages.txt
+AI Evals/Text Based/gold_references.py
+AI Evals/Text Based/dataset/cases.jsonl
+AI Evals/Text Based/results/*.csv
+AI Evals/Image Based/results/*.csv
+AI Evals/_legacy/
+
+# Personal debugging probes (hard-coded local screenshots)
+_dev_tools/
+
+# Editor / tool folders
+.vscode/
+.idea/
+
+# Machine-specific launcher overrides
+runescan.local.cmd

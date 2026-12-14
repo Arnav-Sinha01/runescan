@@ -1,0 +1,8 @@
+*
+!api.py
+!translator_core.py
+!ocr_backends.py
+!mangalens_types.py
+!requirements-api.txt
+!AI Evals/evaluators.py
+!AI Evals/config.py

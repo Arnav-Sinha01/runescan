@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint + tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Ruff
+        run: ruff check .
+      - name: Pytest (no GPU, no LM Studio, no OCR models needed)
+        run: pytest --cov=translator_core --cov=api --cov-report=term-missing
+
+  docker:
+    name: API image builds and answers /health
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t runescan-api:ci .
+      - name: Smoke test (no LM Studio -> "degraded", HTTP 200)
+        run: |
+          docker run -d --name api -p 127.0.0.1:8765:8765 runescan-api:ci
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:8765/health | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['status']=='degraded', d; print(d)"
+          docker rm -f api

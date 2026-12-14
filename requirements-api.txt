@@ -1,0 +1,6 @@
+# Headless HTTP service (api.py). Text translation needs only these; add requirements.txt for screenshots (OCR).
+numpy>=1.26
+Pillow>=10.0
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
