@@ -1,72 +1,44 @@
-# RuneScan Image-Based Eval
+# Image eval
 
-Compares the two local VLMs the way RuneScan's manga / manhwa / manhua
-pipeline uses them: a captured comic image goes straight to the model,
-which translates all on-screen text into English.
+Compares the models the way RuneScan's comic mode uses them: a captured page goes straight to the vision-language
+model, which translates all the text on it into English.
 
-## The dataset — 13 comic images
+## Dataset (13 pages)
 
-From `../../evaluation_artifacts/`:
-- 4 Korean **manhwa** pages (`manhwa_01..04`)
-- 6 Chinese **manhua** pages (`manhua_01..06`)
-- 3 Japanese **manga** pages (`manga_01..03`)
+From `../../evaluation_artifacts/` (local only, the pages are copyrighted):
 
-`dataset/cases.jsonl` lists each image with format + language tags. There
-is no transcribed source text and no gold translation — see below.
+- 4 Korean manhwa pages (`manhwa_01` to `04`)
+- 6 Chinese manhua pages (`manhua_01` to `06`)
+- 3 Japanese manga pages (`manga_01` to `03`)
 
-## No reference layer — why
-
-The source is an *image*. Hand-transcribing a gold translation for each
-page would bake our own reading errors into the answer key. Instead the
-judge is **image-aware**: it sees the comic image alongside the candidate
-translation and scores faithfulness against what it can actually read.
-The objective anchor is the **code-check** — did the model leave
-untranslated Japanese / Korean / Chinese in its output, refuse, or return
+`dataset/cases.jsonl` lists each image with its format and language. There's no transcribed source text and no gold
+translation. Typing out a gold translation for every page would put the transcriber's reading mistakes into the answer
+key, so instead the judge sees the page next to the translation and scores it against what it can read. The objective
+check is the code check: whether the model left Japanese, Korean or Chinese text in its output, refused, or returned
 nothing.
-
-## Files
 
 | File | What it is |
 |---|---|
-| `dataset/cases.jsonl` | 13 image cases (path + format/language tags) |
-| `run_eval.py`         | Runs both models, image-aware judge, writes CSVs |
-| `results/*.csv`       | One CSV per model per run, timestamped |
+| `dataset/cases.jsonl` | The 13 cases (image path, format and language) |
+| `run_eval.py` | Runs both models and the image-aware judge, writes CSVs |
+| `results/*.csv` | One CSV per model per run (local only) |
 
-Shared from `../`: `config.py` (models, judge) and `evaluators.py`
-(`JudgeVerdict` + judge-response parsing are reused).
+`config.py` and `evaluators.py` come from the parent folder.
 
-## How to run
+## Running
 
-Needs Pillow for image resizing — run with the RuneScan venv:
+It needs Pillow to resize images, so run it with the RuneScan venv:
 
 ```
 ..\..\vlm_env\Scripts\python.exe run_eval.py
 ```
 
-Smoke-test with a couple of images first:
+Try two images first with `set RUNESCAN_EVAL_LIMIT=2`, and use `RUNESCAN_EVAL_ONLY=<substring>` to run one model.
+Models are swapped the same way as in the text eval, one at a time, so it fits in 4 GB.
 
-```
-set RUNESCAN_EVAL_LIMIT=2
-..\..\vlm_env\Scripts\python.exe run_eval.py
-```
+## Results (22 May 2026)
 
-`RUNESCAN_EVAL_ONLY=<substring>` restricts the run to one candidate.
-
-Model-swapping is the same as the text eval — one model resident at a
-time (translate A, translate B, then the judge), 4 GB VRAM safe.
-
-## Reading the results
-
-Open the per-model CSVs in `results/`. Key columns:
-- `code_pass` — the objective signal: did the model leave untranslated
-  CJK/Hangul in, refuse, or return nothing. Trust this most.
-- `judge_score` / `judge_critique` — image-aware judge, 0..1.
-- `prediction` — the model's full translation.
-
-## Result (2026-05-22)
-
-The two models came out roughly **tied** (judge 0.56 vs 0.55, code-pass
-62% vs 69%) and both notably weaker than on the text eval. The common
-failure: the model transcribes the foreign text, or adds a preamble,
-instead of translating. The image pipeline — not the model choice — is
-the weak spot.
+The two models were about even: judge score 0.558 for Qwen2.5-VL-3B and 0.553 for Qwen3-VL-2B, code checks 61.5% and
+69.2%. Both did much worse than on the text eval. The usual mistake was transcribing the original text, or adding an
+introduction, instead of translating. The whole-page image path is the weak spot more than the choice of model. By default the
+app reads comics through OCR first instead (`force_ocr_only`).

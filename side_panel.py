@@ -309,7 +309,7 @@ class TranslationSidePanel:
         card.pack(fill=tk.X, padx=12, pady=(10 if index == 1 else 6, 0))
 
         # The badge here mirrors the on-screen marker the overlay layer
-        # paints next to each detected block — same blue, same number —
+        # paints next to each detected block - same blue, same number -
         # so the user can scan the page, find badge "3", and look up
         # the matching card here without guessing.
         header_row = tk.Frame(card, bg=_CARD_BG)

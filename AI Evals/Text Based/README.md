@@ -1,107 +1,81 @@
-# RuneScan Text-Based Eval
+# Text eval
 
-Compares the two local translation models on **real Japanese prose**, the
-way RuneScan's novel pipeline uses them: clean text in, English out.
+Compares the translation models on Japanese prose the way RuneScan's novel mode uses them: clean text in, English
+out. OCR is left out on purpose, so a low score is the model's fault and not OCR noise.
 
-OCR is deliberately out of scope here. This eval isolates *translation
-quality* — so a low score points at the model, not at OCR noise. (An
-OCR-on-screenshot eval is a separate job; build it the same way.)
+## Dataset (31 cases)
 
-## The dataset — 31 cases
+- 28 web-novel passages (`ln_p*`) from two novels on Syosetu, a contemporary romance and an isekai story. This is what
+  RuneScan is mostly used for.
+- 3 public-domain passages from Aozora Bunko (`aozora_*`): 羅生門, 走れメロス and 山月記. Dense literary Japanese,
+  picked to be harder so the models have room to differ.
 
-- **28 light-novel passages** (`ln_p*`) — pasted from two Syosetu web
-  novels: a contemporary romance and an isekai story. This is RuneScan's
-  real use case.
-- **3 public-domain "hard tail" passages** (`aozora_*`) — 羅生門 /
-  走れメロス / 山月記 from Aozora Bunko. Dense literary Japanese, picked
-  deliberately to be harder, so the two models have room to diverge.
-
-Every case has a hand-written gold English translation in
-`gold_references.py` — the answer key the models are scored against.
-
-## Files
+Every case has a hand-written gold English translation in `gold_references.py`. The web-novel passages and their
+translations are copyrighted and stay local. The repo has the 3 Aozora cases in `dataset/public_sample.jsonl`, and
+`run_eval.py` uses that file when the full dataset isn't there.
 
 | File | What it is |
 |---|---|
-| `source/passages.txt`          | Raw light-novel passages, "N)"-numbered |
-| `source/aozora_passages.jsonl` | The 3 public-domain hard passages |
-| `gold_references.py`           | Gold English translations (the `GOLD` dict) |
-| `build_text_dataset.py`        | Parses the sources → `dataset/cases.jsonl` |
-| `dataset/cases.jsonl`          | The built dataset, one case per line |
-| `run_eval.py`                  | Runs both models, scores, writes `results/*.csv` |
-| `results/*.csv`                | One CSV per model per run, timestamped |
+| `source/passages.txt` | The web-novel passages, numbered `N)` (local only) |
+| `source/aozora_passages.jsonl` | The 3 public-domain passages |
+| `gold_references.py` | Gold translations, the `GOLD` dict (local only) |
+| `build_text_dataset.py` | Builds `dataset/cases.jsonl` from the sources |
+| `dataset/public_sample.jsonl` | The 3 Aozora cases with their gold translations |
+| `run_eval.py` | Runs the models, scores them and writes `results/*.csv` |
 
-Shared from the parent `AI Evals/` folder: `evaluators.py` (the three
-scoring layers) and `config.py` (model list, judge, LM Studio URL).
+`evaluators.py` and `config.py` in the parent folder are shared with the image eval.
 
-## How to run
+## Running
 
-1. LM Studio installed, with the `lms` CLI working (`lms ls`). The runner
-   loads and unloads models itself — you don't need to pre-load anything.
-2. Rebuild the dataset (only needed after editing the sources or gold):
-   ```
-   py build_text_dataset.py
-   ```
-3. Run the eval:
-   ```
-   py run_eval.py
-   ```
-   Smoke-test with a couple of cases first if you've changed something:
-   ```
-   set RUNESCAN_EVAL_LIMIT=2
-   py run_eval.py
-   ```
+You need LM Studio with the `lms` CLI working (`lms ls`). The runner loads and unloads models itself.
 
-## Optional flags (environment variables)
+```
+py build_text_dataset.py        # only after changing the sources or gold
+py run_eval.py
+```
 
-- `RUNESCAN_EVAL_ONLY=<substring>` — run only the matching candidate
-  model (e.g. `RUNESCAN_EVAL_ONLY=qwen3-vl-2b`), for focused A/B runs.
-- `RUNESCAN_EVAL_GLOSSARY=on` — inject a per-series proper-noun glossary
-  (`GLOSSARIES` in `run_eval.py`) into each case's prompt. Measured
-  2026-05-22 on qwen3-vl-2b: it fixed the character-name failures
-  (周→Amane, 真昼→Mahiru, …), lifted reference-overlap 0.322 → 0.347, and
-  held code-pass at 97%. Off by default, so the baseline run stays a
-  clean blind model comparison.
+To try a change on two cases first:
 
-## Model-swapping — the 4 GB VRAM rule
+```
+set RUNESCAN_EVAL_LIMIT=2
+py run_eval.py
+```
 
-A candidate model and the judge model cannot both fit in 4 GB, so the
-runner keeps **exactly one model resident at a time**, in phases:
+Other options:
+
+- `RUNESCAN_EVAL_ONLY=<substring>` runs only the matching model, e.g. `RUNESCAN_EVAL_ONLY=qwen3-vl-2b`.
+- `RUNESCAN_EVAL_GLOSSARY=on` adds a glossary of character names for each series (`GLOSSARIES` in `run_eval.py`) to
+  the prompt. On qwen3-vl-2b (22 May 2026) it fixed the name mistakes (周 → Amane, 真昼 → Mahiru), raised reference
+  overlap from 0.322 to 0.347 and kept the check pass rate at 97%. It's off by default so the plain comparison stays
+  clean.
+
+## Fitting in 4 GB
+
+A candidate and the judge don't fit in 4 GB together, so the runner only ever has one model loaded:
 
     load candidate A  ->  translate every case
     load candidate B  ->  translate every case
-    load the judge    ->  score every prediction
+    load the judge    ->  score every translation
 
-Three model loads total, never two models contending for VRAM. The runner
-shells out to `lms load` / `lms unload`; LM Studio's automatic GPU-offload
-ratio keeps each load inside the budget.
+It calls `lms load` and `lms unload` between phases, and LM Studio's automatic GPU offload keeps each model within the
+budget.
 
 ## Reading the results
 
-Open the two CSVs in `results/` side by side. Key columns:
+Each run writes one CSV per model to `results/`. The useful columns:
 
-- `judge_score` — 0..1 overall (mean of accuracy / fluency / faithfulness
-  / completeness from the LLM judge)
-- `code_pass` — deterministic checks (empty output, untranslated Japanese
-  left in, source echoed back, refusal, etc.)
-- `reference_overlap` — token overlap vs the gold translation
-- `judge_critique` / `judge_tags` — *why* a translation scored how it did.
-  Read these. The numbers rank; the critiques explain.
+- `judge_score`: 0 to 1, the mean of the judge's accuracy, fluency, faithfulness and completeness scores
+- `code_pass`: the code checks (empty output, Japanese left in, source echoed back, refusal and so on)
+- `reference_overlap`: token overlap with the gold translation
+- `judge_critique` and `judge_tags`: why a translation got its score
 
-Sort by `judge_score` ascending to surface the worst translations first —
-that is where the actionable insight lives.
-
-The printed summary also splits the score into **light-novel** vs
-**aozora (hard)** subsets, so you can see whether a model only struggles
-on the hard literary tail.
+Sorting by `judge_score` from lowest and reading the critiques is the quickest way to find what's going wrong. The
+printed summary also splits scores into web-novel and Aozora cases, so a model that only struggles on hard literary
+text doesn't get hidden by the easier majority.
 
 ## Caveats
 
-- **Judge self-bias.** The judge defaults to `qwen2.5-vl-3b`, which is
-  also a candidate — on its own run it grades its own work. Override with
-  `set RUNESCAN_EVAL_JUDGE=<model-id>` if you load a larger judge.
-- **Gold is hand-written**, not from official published translations. If
-  a score looks wrong, spot-check the entry in `gold_references.py`.
-- The light-novel passages are fairly ordinary modern Japanese; the
-  Aozora tail is the genuinely hard part. The summary keeps them separate
-  so the easy bulk doesn't hide a weakness on hard text.
+- The default judge, `qwen2.5-vl-3b`, is also a candidate, so it grades its own translations in one run. Set
+  `RUNESCAN_EVAL_JUDGE=<model-id>` to use a bigger judge.
+- The gold translations are hand-written, not taken from published translations. If a score looks off, check the
+  entry in `gold_references.py`.

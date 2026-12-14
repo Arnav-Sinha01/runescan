@@ -113,7 +113,7 @@ class MiniHUD(tk.Toplevel):
         self.shell = tk.Frame(self, bg=THEME["panel"])
         self.shell.pack(fill="both", expand=True, padx=1, pady=1)
 
-        # Header strip — the ONLY drag target. Buttons get their own clicks back
+        # Header strip - the ONLY drag target. Buttons get their own clicks back
         # because they live outside this frame.
         self.header = tk.Frame(self.shell, bg=THEME["panel_alt"], height=self.HEADER_HEIGHT)
         self.header.pack(fill="x", side="top")
@@ -150,7 +150,7 @@ class MiniHUD(tk.Toplevel):
         self.chevron_label.pack(side="right")
         self.chevron_label.bind("<ButtonPress-1>", lambda _e: self._toggle_compact())
 
-        # Body — only shown in expanded mode. Holds status + detail labels.
+        # Body - only shown in expanded mode. Holds status + detail labels.
         self.body = tk.Frame(self.shell, bg=THEME["panel"])
 
         self.status_label = tk.Label(
@@ -174,7 +174,7 @@ class MiniHUD(tk.Toplevel):
         )
         self.detail_label.pack(fill="x", padx=10, pady=(0, 6))
 
-        # Buttons row — always visible. Rebuilt by _apply_layout based on mode.
+        # Buttons row - always visible. Rebuilt by _apply_layout based on mode.
         self.buttons = tk.Frame(self.shell, bg=THEME["panel"])
         self.buttons.pack(fill="x", side="bottom", padx=6, pady=(2, 6))
         for index in range(4):
@@ -185,7 +185,7 @@ class MiniHUD(tk.Toplevel):
         self.open_btn: tk.Button | None = None
         self.close_btn: tk.Button | None = None
 
-        # Restrict drag to the header strip — labels inside it inherit the bind
+        # Restrict drag to the header strip - labels inside it inherit the bind
         # but interactive widgets (buttons, chevron) explicitly do not.
         for widget in (self.header, self.status_dot, self.title_label):
             widget.bind("<ButtonPress-1>", self._start_drag)
@@ -416,7 +416,7 @@ class RuneScanApp:
         self.vram_var = tk.StringVar(value="VRAM check: pending model selection.")
         self._vram_label: tk.Label | None = None
 
-        # Settings tab bindings — kept as StringVars so partial typing in Entry
+        # Settings tab bindings - kept as StringVars so partial typing in Entry
         # widgets does not raise TclError. Coerced into AppConfig fields by
         # _persist_settings when the user commits the value.
         self.num_ctx_var = tk.StringVar(value=str(self.config.num_ctx))
@@ -1028,7 +1028,7 @@ class RuneScanApp:
             return
         save_config(self.config)
         if field == "num_ctx":
-            # num_ctx changes the VRAM footprint estimate — refresh the badge.
+            # num_ctx changes the VRAM footprint estimate - refresh the badge.
             invalidate_vram_check_cache()
             self._refresh_vram_badge()
         # Settings that change what translation output looks like must clear
@@ -1045,7 +1045,7 @@ class RuneScanApp:
         }:
             invalidate_translation_caches()
             # Force the next cycle to re-render even if the new regions match
-            # the old ones positionally — translations may have changed text.
+            # the old ones positionally - translations may have changed text.
             self._last_render_signature = ()
             self._last_display_regions = []
 
@@ -1077,7 +1077,7 @@ class RuneScanApp:
                     self._log(f"Auto-selected detected model: {selected}")
             elif not resolve_model_name(self._available_models, current_choice):
                 # User has an explicit choice that is not currently registered in LM Studio.
-                # Do NOT silently overwrite it — surface a warning instead.
+                # Do NOT silently overwrite it - surface a warning instead.
                 preview = ", ".join(self._available_models[:6])
                 if log_result:
                     self._log(
@@ -1430,7 +1430,7 @@ class RuneScanApp:
         threading.Thread(target=worker, daemon=True).start()
 
     def start_scan(self) -> None:
-        # Snap mode never starts a continuous loop — it's hotkey/button driven.
+        # Snap mode never starts a continuous loop - it's hotkey/button driven.
         scan_mode = (self.config.scan_mode or "live").strip().lower()
         if scan_mode == "snap":
             self.snap_translate()
@@ -1593,12 +1593,12 @@ class RuneScanApp:
     def _prepare_clean_capture(self) -> tuple[bool, bool]:
         previous_overlays_visible = self.overlay_manager.is_visible()
         previous_hud_visible = self.hud.is_visible()
-        # Live-mode screen overlays MUST be hidden — otherwise the band
+        # Live-mode screen overlays MUST be hidden - otherwise the band
         # detector would see the English overlay text instead of the
         # Japanese underneath when the user scrolls.
         #
         # Panel-mode surfaces (side panel + numbered badges) and the mini-HUD
-        # are KEPT visible and masked out of the captured PNG instead —
+        # are KEPT visible and masked out of the captured PNG instead -
         # see _mask_own_windows_in_capture. Hiding-then-showing them each
         # cycle was the source of the visible blink.
 
@@ -1879,7 +1879,7 @@ class RuneScanApp:
         mean_delta = total / float(len(signature))
         # Threshold tuned for scroll detection: a mean per-pixel luminance
         # delta of >=2.5 (out of 255, ~1% change) on the 24×24 masked thumb
-        # corresponds to a few text rows shifting under the camera — small
+        # corresponds to a few text rows shifting under the camera - small
         # enough to catch a single mouse-wheel tick, large enough that
         # cursor blinking / GPU jitter doesn't trigger spurious re-scans.
         return mean_delta >= 2.5
@@ -2060,7 +2060,7 @@ class RuneScanApp:
             # Suppress the modal warning until we've genuinely stalled. The
             # earlier 4-cycle / 12-second threshold fired too eagerly during
             # legitimate slow first scans, and the modal itself ends up in the
-            # next capture — corrupting subsequent cycles in a feedback loop.
+            # next capture - corrupting subsequent cycles in a feedback loop.
             # Bumped to 8 cycles / 30 s and 30 s single-cycle stall.
             if (
                 not display_regions

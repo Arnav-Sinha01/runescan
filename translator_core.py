@@ -44,7 +44,7 @@ except ImportError:
     AutoModelForSeq2SeqLM = None
     AutoTokenizer = None
 
-# Marian-specific classes — newer transformers releases dropped MarianMT from
+# Marian-specific classes - newer transformers releases dropped MarianMT from
 # AutoTokenizer's registry, so we have to import the dedicated classes and
 # bypass AutoTokenizer when they're available.
 try:
@@ -90,22 +90,22 @@ class AppConfig:
     # speech bubbles) so the router lets the VLM handle dense prose directly.
     content_type_mode: str = "auto"
     # Scan UX mode:
-    #   "live"  — continuous scan + screen overlays (the original behaviour).
-    #   "snap"  — no continuous loop; user presses a hotkey/button to capture
+    #   "live"  - continuous scan + screen overlays (the original behaviour).
+    #   "snap"  - no continuous loop; user presses a hotkey/button to capture
     #             once, overlays persist until cleared. Avoids the scroll-
     #             tracking problem entirely.
-    #   "panel" — continuous scan but translations render into a docked side
+    #   "panel" - continuous scan but translations render into a docked side
     #             panel instead of pixel-positioned overlays. Best for dense
     #             scrolling content where overlay-on-text alignment is fragile.
     scan_mode: str = "live"
     # OCR quality tier for the novel pipeline's per-block recognition.
-    #   "quality"  — 3 preprocessing variants + MangaOCR fallback on small
+    #   "quality"  - 3 preprocessing variants + MangaOCR fallback on small
     #                or low-confidence crops. Best recognition of similar
     #                kanji; cold scan ~15-30 s on a dense page, warm-cache
     #                scans still near-instant.
-    #   "balanced" — 2 variants (autocontrast + contrast), crops up to
+    #   "balanced" - 2 variants (autocontrast + contrast), crops up to
     #                1400 px wide, no MangaOCR. Cold ~8-12 s.
-    #   "fast"     — 1 variant, 900 px max, no MangaOCR. Cold ~3-5 s but
+    #   "fast"     - 1 variant, 900 px max, no MangaOCR. Cold ~3-5 s but
     #                hits accuracy on dense prose hardest.
     ocr_quality: str = "quality"
 
@@ -1620,7 +1620,7 @@ def _marian_fallback_model(lang_code: str):
     model_name = model_map.get(lang_code)
     if not model_name:
         raise RuntimeError(f"No local fallback model configured for language: {lang_code}")
-    # Use the dedicated Marian classes — newer transformers releases removed
+    # Use the dedicated Marian classes - newer transformers releases removed
     # MarianMT from AutoTokenizer's registry, so AutoTokenizer.from_pretrained
     # raises a huge "Unrecognized configuration class …" wall of text.
     tokenizer = MarianTokenizer.from_pretrained(model_name)
@@ -1695,7 +1695,7 @@ def _local_cjk_translation(
     except Exception as exc:
         if log:
             # Some transformers errors include a multi-KB list of supported
-            # model types — clip to the first line so it doesn't drown the log.
+            # model types - clip to the first line so it doesn't drown the log.
             brief = str(exc).split("\n", 1)[0][:200]
             log(f"Local {language} fallback translator unavailable: {brief}")
         return ""
@@ -2791,7 +2791,7 @@ def _detect_horizontal_text_bands(image: Image.Image) -> list[tuple[int, int, in
     pixels = np.asarray(thumb).reshape(-1).tolist()
 
     # Row-variance pass: which thumb rows contain text?
-    # Threshold 180 (was 450) — Syosetu and other novel sites render dark-gray
+    # Threshold 180 (was 450) - Syosetu and other novel sites render dark-gray
     # body text on a light-gray background, which produces lower per-row
     # variance than pure black-on-white. 180 is still well above background
     # noise on a clean page (typically <40) but catches lightly-rendered prose.
@@ -2830,7 +2830,7 @@ def _detect_horizontal_text_bands(image: Image.Image) -> list[tuple[int, int, in
 
     # For each band, scan columns inside the y-slice and locate the
     # leftmost/rightmost column whose stripe variance crosses the bar.
-    # Variance baseline is the band's overall pixel mean — text columns
+    # Variance baseline is the band's overall pixel mean - text columns
     # alternate stroke (bright) with background (dark) so their sample
     # variance dwarfs the noise of a pure-background column.
     scale_inv = 1.0 / scale
@@ -2911,7 +2911,7 @@ def _strip_chrome_bands(
     top_cutoff = min(int(height * 0.08), 95)
     bottom_cutoff = height - min(int(height * 0.04), 55)
     # An edge-to-edge band (x≈0, ends at the screen edge) is almost never
-    # body text — real prose has left/right margins. These tend to be
+    # body text - real prose has left/right margins. These tend to be
     # browser toolbars / banners that leak past the y-cutoff, and they
     # poison index-pairing because the VLM correctly skips them.
     edge_pad = max(8, int(width * 0.01))
@@ -3107,7 +3107,7 @@ class LMStudioVisionTranslator:
         if len(normalized) == 1:
             return [self._translate_text_only(normalized[0], language_hint=language_hint, log=log)]
         # Small 2-3B VLMs hallucinate aggressively when given many lines in
-        # one batch — it tries to weave them into a single narrative.
+        # one batch - it tries to weave them into a single narrative.
         # Chunk to 2 lines per call so each translation stays anchored to
         # exactly the source it came from. Cost: roughly 2× more LM calls
         # but each call is shorter, so net latency is similar and quality
@@ -3630,7 +3630,7 @@ class LMStudioVisionTranslator:
         # When raw detection finds 1-2 bands, the chrome filter can easily
         # consume all of them and leave the user with zero translations even
         # though the page clearly has text. Skip chrome stripping in that
-        # sparse case — index-pairing concerns don't apply with so few bands.
+        # sparse case - index-pairing concerns don't apply with so few bands.
         if raw_bands and len(raw_bands) <= 2:
             filtered_bands = list(raw_bands)
         bands = _merge_lines_into_paragraphs(filtered_bands)
@@ -3659,7 +3659,7 @@ class LMStudioVisionTranslator:
             # Source-text cache hit avoids re-running OCR on unchanged
             # paragraphs across scan cycles. On a cache miss, the tier
             # selected by AppConfig.ocr_quality picks which recognizer
-            # ladder to run — quality (3 variants + MangaOCR fallback),
+            # ladder to run - quality (3 variants + MangaOCR fallback),
             # balanced (2 variants, no MangaOCR), or fast (1 variant).
             tier = (self.config.ocr_quality or "quality").strip().lower()
             cache_key = _source_cache_key(crop, f"ja|{tier}", False)
@@ -3795,7 +3795,7 @@ class LMStudioVisionTranslator:
                 _store_cached_regions(cache_key, novel_regions)
                 return _apply_capture_offset(novel_regions, capture_bounds)
             # When the user has *explicitly* forced novel mode, don't churn
-            # through the OCR pipeline as a safety net — that path is tuned for
+            # through the OCR pipeline as a safety net - that path is tuned for
             # manga bubbles, produces zero results on prose pages, and creates
             # popup spam from the consecutive-no-output detector. Only fall
             # through when the classifier was on auto (so a misroute is still
@@ -3812,7 +3812,7 @@ class LMStudioVisionTranslator:
 
         # OCR-first contract: when force_ocr_only is on, never fall back to a
         # full-page VLM call. Returning empty is the deliberate, low-latency
-        # outcome — flip the flag in Settings if accuracy on stylized SFX
+        # outcome - flip the flag in Settings if accuracy on stylized SFX
         # matters more than throughput.
         if self.config.force_ocr_only:
             emit("OCR returned no regions; force_ocr_only=True so skipping VLM fallback.")
